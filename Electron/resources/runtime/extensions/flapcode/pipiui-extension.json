@@ -1,7 +1,7 @@
 {
   "id": "flapcode",
   "name": "Flapcode",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "hostApi": "^1.0.0",
   "capabilities": [
     "settings.read",
@@ -162,37 +162,6 @@
             "high": "high",
             "xhigh": "xhigh",
             "max": "max"
-          },
-          "compat": {
-            "supportsLongCacheRetention": false,
-            "supportsStrictMode": true
-          }
-        },
-        {
-          "id": "gpt-6-astra",
-          "name": "GPT-6 Astra (Flapcode)",
-          "api": "openai-responses",
-          "input": [
-            "text",
-            "image"
-          ],
-          "reasoning": true,
-          "contextWindow": 1050000,
-          "maxTokens": 128000,
-          "cost": {
-            "input": 10,
-            "output": 50,
-            "cacheRead": 1,
-            "cacheWrite": 12.5
-          },
-          "thinkingLevelMap": {
-            "minimal": "low",
-            "low": "low",
-            "medium": "medium",
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": "max",
-            "off": null
           },
           "compat": {
             "supportsLongCacheRetention": false,

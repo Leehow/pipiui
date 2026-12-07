@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { streamSimple } from "@earendil-works/pi-ai/api/openai-responses";
 import { normalizeContext } from "@earendil-works/pi-ai";
+import type { ProviderConfig } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import agent from "../agent/index.js";
 import { stripUnsupportedFlapcodeParams } from "../agent/client.js";
 import {
@@ -64,7 +64,6 @@ describe("flapcode extension entry", () => {
       "gpt-6.1-terra",
       "gpt-5.6-luna",
       "gpt-5.6-terra",
-      "gpt-6-astra",
       "gpt-6-sol",
       "gpt-6-luna",
       "gpt-5.5",
@@ -132,11 +131,13 @@ describe("flapcode extension entry", () => {
   it.each(flapcodeManifestModels().map((model) => model.id))(
     "sends explicit non-strict function schemas through pi for %s",
     async (modelId) => {
-      const provider = createFlapcodeProvider({ apiKey: "sk-flapcode-test" });
+      const registerProvider = vi.fn<(id: string, config: ProviderConfig) => void>();
+      agent({ registerProvider, on: () => undefined } as never);
+      const provider = registerProvider.mock.calls[0]![1];
       const model = {
-        ...provider.models.find((entry) => entry.id === modelId)!,
+        ...flapcodeManifestModels().find((entry) => entry.id === modelId)!,
         provider: FLAPCODE_PROVIDER_ID,
-        baseUrl: provider.baseUrl,
+        baseUrl: provider.baseUrl!,
         headers: provider.headers,
       };
       const parameters = Type.Object({
@@ -144,7 +145,7 @@ describe("flapcode extension entry", () => {
         timeout: Type.Optional(Type.Number()),
       });
       let payload: { tools?: unknown[] } | undefined;
-      const response = streamSimple(model, normalizeContext({
+      const response = provider.streamSimple!(model, normalizeContext({
         messages: [{ role: "user", content: "Run pwd with bash.", timestamp: 0 }],
         tools: [{ name: "bash", description: "Run a shell command.", parameters }],
       }), {
@@ -170,6 +171,31 @@ describe("flapcode extension entry", () => {
       }]);
     },
   );
+
+  it("blocks Astra selected by an old session or a payload hook before the network request", async () => {
+    const registerProvider = vi.fn<(id: string, config: ProviderConfig) => void>();
+    agent({ registerProvider, on: () => undefined } as never);
+    const config = registerProvider.mock.calls[0]![1];
+    const model = {
+      ...flapcodeManifestModels()[0]!,
+      provider: FLAPCODE_PROVIDER_ID,
+      baseUrl: config.baseUrl!,
+    };
+    const context = normalizeContext({
+      messages: [{ role: "user", content: "synthetic", timestamp: 0 }],
+    });
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const options = { apiKey: "sk-flapcode-test", fetch };
+    const stream = config.streamSimple!;
+    expect(() => stream({ ...model, id: "gpt-6-astra" }, context, options)).toThrow("已禁用 Astra");
+    const result = await stream(model, context, {
+      ...options,
+      onPayload: payload => ({ ...Object(payload), model: "gpt-6.2-astra" }),
+    }).result();
+    expect(result.stopReason).toBe("error");
+    expect(result.errorMessage).toContain("已禁用 Astra");
+    expect(fetch).not.toHaveBeenCalled();
+  });
 
   it("declares the API key as a namespaced secret setting, never plain settings", () => {
     const manifest = JSON.parse(

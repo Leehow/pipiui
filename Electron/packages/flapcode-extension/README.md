@@ -37,7 +37,7 @@ FLAPCODE_KEY=sk-flapcode-… node e2e-flapcode.mjs
 
 ## 模型目录
 
-默认 `gpt-5.6-sol`，另收录 `gpt-6.1-sol` / `gpt-6.1-terra` / `gpt-6-astra` / `gpt-6-sol` / `gpt-6-luna` / `gpt-5.6-luna` / `gpt-5.6-terra` / `gpt-5.5`。
+默认 `gpt-5.6-sol`，另收录 `gpt-6.1-sol` / `gpt-6.1-terra` / `gpt-6-sol` / `gpt-6-luna` / `gpt-5.6-luna` / `gpt-5.6-terra` / `gpt-5.5`。从 0.1.2 开始，Flapcode 移除 Astra，并在发送请求前拒绝旧会话或请求载荷指定的 Astra 模型。
 
 GPT-6.1 Sol/Terra 的参数和标准 API 价格来自 [Sol 模型文档](https://developers.openai.com/api/docs/models/gpt-6.1-sol)、[Terra 模型文档](https://developers.openai.com/api/docs/models/gpt-6.1-terra)及[价格表](https://developers.openai.com/api/docs/pricing)，核对于 2026-11-07：均为 1,050,000 上下文、128,000 最大输出，支持文本和图片输入；Sol 的思考不能关闭，Terra 可关闭。Flapcode 真实请求已验证 Sol 的 low/max、Terra 的 none/max 均返回 `response.completed`。目录成本为标准 API 估算，不代表 Flapcode 订阅收费。
 

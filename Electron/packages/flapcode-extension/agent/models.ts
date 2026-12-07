@@ -149,22 +149,6 @@ export const FLAPCODE_MODELS: readonly FlapcodeModel[] = [
     thinkingLevelMap: { ...GPT_THINKING_MAP },
     compat: { ...FLAPCODE_COMPAT },
   },
-  {
-    id: "gpt-6-astra",
-    name: "GPT-6 Astra (Flapcode)",
-    api: "openai-responses",
-    reasoning: true,
-    input: ["text", "image"],
-    cost: { input: 10, output: 50, cacheRead: 1, cacheWrite: 12.5 },
-    // https://developers.openai.com/api/docs/models/gpt-6-astra
-    contextWindow: 1050000,
-    maxTokens: 128000,
-    // Same probe as GPT_THINKING_MAP, except `off`: astra rejects the
-    // `none` effort ("Unsupported value: 'none'"), so thinking cannot be
-    // turned off for it and the level is marked unsupported.
-    thinkingLevelMap: { ...GPT_THINKING_MAP, off: null },
-    compat: { ...FLAPCODE_COMPAT },
-  },
   // https://developers.openai.com/api/docs/models/gpt-6-sol
   // https://developers.openai.com/api/docs/models/gpt-6-luna
   // Standard API list prices; Flapcode subscription billing is separate.
