@@ -52,7 +52,7 @@ describe('active-turn waiting placeholder', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /1 个步骤/ }).getAttribute('aria-expanded')).toBe('false'))
   })
 
-  it('keeps both retry attempts silent, including successful recovery', async () => {
+  it.each([true, false])('shows the retry reason and count until recovery or failure (success: %s)', async success => {
     let listener: ((event: StreamEvent) => void) | undefined
     const base = createMockHost()
     const host: PipiHostAPI = { ...base, subscribeStream: (_sessionId, callback) => { listener = callback; return () => { listener = undefined } } }
@@ -70,18 +70,27 @@ describe('active-turn waiting placeholder', () => {
     act(() => { listener?.({ type: 'text', sessionId: 'layout', contentIndex: 0, delta: '第一步答复' }) })
     await waitFor(() => expect(screen.queryByTestId('waiting-placeholder')).toBeNull())
 
+    const error = 'Our servers are currently overloaded. Please try again later.'
     for (const attempt of [1, 2]) {
-      act(() => { listener?.({ type: 'auto_retry', sessionId: 'layout', phase: 'start', attempt, maxAttempts: 2, error: 'Codex error: transient 500' }) })
-      expect(screen.queryByTestId('waiting-placeholder')).toBeNull()
-      expect(screen.queryByText(/transient 500|正在重试/)).toBeNull()
+      act(() => { listener?.({ type: 'auto_retry', sessionId: 'layout', phase: 'start', attempt, maxAttempts: 2, error }) })
+      const rows = screen.getAllByTestId('waiting-placeholder')
+      expect(rows).toHaveLength(1)
+      expect(rows[0].getAttribute('data-phase')).toBe('retrying')
+      expect(rows[0].textContent).toContain(`第 ${attempt}/2 次重试 · ${error}`)
     }
-    act(() => { listener?.({ type: 'auto_retry', sessionId: 'layout', phase: 'end', success: true, attempt: 2 }) })
+    act(() => { listener?.({ type: 'auto_retry', sessionId: 'layout', phase: 'end', success, attempt: 2 }) })
     expect(screen.queryByTestId('waiting-placeholder')).toBeNull()
 
-    // The recovered completion streams and settles cleanly.
-    act(() => { listener?.({ type: 'text', sessionId: 'layout', contentIndex: 0, delta: '重试后的答复' }) })
-    await waitFor(() => expect(screen.queryByTestId('waiting-placeholder')).toBeNull())
-    act(() => { listener?.({ type: 'status', sessionId: 'layout', status: 'settled' }) })
+    if (success) {
+      act(() => { listener?.({ type: 'text', sessionId: 'layout', contentIndex: 0, delta: '重试后的答复' }) })
+      expect(screen.queryByText(error)).toBeNull()
+    } else {
+      act(() => { listener?.({ type: 'error', sessionId: 'layout', content: error }) })
+      expect(screen.getAllByText(error)).toHaveLength(1)
+      fireEvent.click(screen.getByRole('button', { name: '关闭错误提示' }))
+      expect(screen.queryByText(error)).toBeNull()
+    }
+    act(() => { listener?.({ type: 'status', sessionId: 'layout', status: success ? 'settled' : 'stopped' }) })
     await waitFor(() => expect(screen.queryAllByLabelText('停止生成')).toHaveLength(0))
   })
 

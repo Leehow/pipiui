@@ -1401,6 +1401,7 @@ function AppContent({ host: injectedHost }: { host?: PipiHostAPI }) {
   const [waitingVisible, setWaitingVisible] = useState(false)
   const [waitingPhase, setWaitingPhase] = useState<WaitingPhase>('awaiting')
   const [waitingDetail, setWaitingDetail] = useState<string | undefined>(undefined)
+  const [retryStatus, setRetryStatus] = useState<string | null>(null)
   const [stoppingSessionId, setStoppingSessionId] = useState<string | null>(null)
   const [stopError, setStopError] = useState<{ sessionId: string; message: string } | null>(null)
   const [lease, setLease] = useState<SessionLease | null>(null)
@@ -1669,6 +1670,7 @@ function AppContent({ host: injectedHost }: { host?: PipiHostAPI }) {
     setWaitingVisible(false)
     setWaitingStartedAt(null)
     setWaitingDetail(undefined)
+    setRetryStatus(null)
   }, [applyObservedStatus, sessionQueue])
   const closeOpenTurnRef = useRef(closeOpenTurn)
   closeOpenTurnRef.current = closeOpenTurn
@@ -2204,6 +2206,7 @@ function AppContent({ host: injectedHost }: { host?: PipiHostAPI }) {
     const previousContext = historyContextRef.current
     const contextChanged = previousContext?.host !== host || previousContext.sessionId !== selectedSession
     historyContextRef.current = { host, sessionId: selectedSession }
+    if (contextChanged) setRetryStatus(null)
     if (contextChanged && selectedSession) {
       emptyPageRetriesBySessionRef.current.delete(selectedSession)
       staleRetriesBySessionRef.current.delete(selectedSession)
@@ -2861,6 +2864,18 @@ function AppContent({ host: injectedHost }: { host?: PipiHostAPI }) {
         }
         return
       }
+      if (event.type === 'auto_retry') {
+        if (event.phase === 'end') {
+          setRetryStatus(null)
+        } else {
+          const attempt = event.attempt !== undefined && event.maxAttempts !== undefined
+            ? `第 ${event.attempt}/${event.maxAttempts} 次重试`
+            : undefined
+          setRetryStatus([attempt, event.error].filter(Boolean).join(' · '))
+          setWaitingStartedAt(current => current ?? Date.now())
+        }
+        return
+      }
       const next = applyStreamEvent(messagesRef.current, event)
       if (next !== messagesRef.current) {
         transcriptLiveRevisionRef.current += 1
@@ -2868,7 +2883,10 @@ function AppContent({ host: injectedHost }: { host?: PipiHostAPI }) {
         setMessages(next)
       }
       if (event.type === 'text') {
-        if (event.delta.trim()) setWaitingVisible(false)
+        if (event.delta.trim()) {
+          setWaitingVisible(false)
+          setRetryStatus(null)
+        }
       } else if (event.type === 'thinking') {
         setWaitingVisible(true)
         setWaitingPhase('thinking')
@@ -3686,8 +3704,8 @@ function AppContent({ host: injectedHost }: { host?: PipiHostAPI }) {
   // The first-response wait (any active main turn) takes precedence at the
   // transcript tail; while it is hidden, a running background subagent keeps the
   // tail alive with a stable-timed phase=tool indicator and no stop button.
-  const firstResponseWaiting = waitingVisible && waitingStartedAt !== null
-    ? { startedAt: waitingStartedAt, phase: waitingPhase, detail: waitingDetail, onStop: stopSelectedSession }
+  const firstResponseWaiting = (waitingVisible || retryStatus !== null) && waitingStartedAt !== null
+    ? { startedAt: waitingStartedAt, phase: retryStatus === null ? waitingPhase : 'retrying' as const, detail: retryStatus ?? waitingDetail, onStop: stopSelectedSession }
     : undefined
   const subagentWaiting = !firstResponseWaiting && subagentsRunningCount > 0 && subagentWaitingStartedAt !== null
     ? { startedAt: subagentWaitingStartedAt, phase: 'tool' as const, detail: `${subagentsRunningCount} 个子任务执行中` }

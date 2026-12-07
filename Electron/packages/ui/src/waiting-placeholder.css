@@ -54,6 +54,25 @@
   padding-bottom: var(--waiting-row-reserve);
 }
 
+.transcript-area.is-waiting:has(.waiting-placeholder[data-phase='retrying']) {
+  --waiting-row-reserve: 88px;
+}
+
+.waiting-placeholder[data-phase='retrying'] {
+  flex-wrap: wrap;
+}
+
+.waiting-placeholder[data-phase='retrying'] .waiting-placeholder__detail {
+  order: 1;
+  flex-basis: 100%;
+  max-width: none;
+  max-height: 4.2em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  user-select: text;
+}
+
 [data-scheme='dark'] .waiting-placeholder {
   --wp-text: #c7c9d4;
   --wp-text-muted: #7d7f8c;
