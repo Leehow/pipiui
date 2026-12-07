@@ -228,7 +228,15 @@ function installRpcRetryBudget() {
     if (bindings.mode === "rpc" && !(retryBinding in manager)) {
       const settings = manager.getRetrySettings.bind(manager);
       const provider = manager.getProviderRetrySettings.bind(manager);
-      manager.getRetrySettings = () => ({ ...settings(), enabled: true, maxRetries: 2 });
+      manager.getRetrySettings = () => {
+        const current = settings();
+        return {
+          ...current,
+          enabled: true,
+          maxRetries: 5,
+          baseDelayMs: Math.max(current.baseDelayMs, 4_000),
+        };
+      };
       manager.getProviderRetrySettings = () => ({ ...provider(), maxRetries: 0 });
       Object.defineProperty(manager, retryBinding, { value: true });
     }

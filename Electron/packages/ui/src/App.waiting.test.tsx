@@ -71,14 +71,14 @@ describe('active-turn waiting placeholder', () => {
     await waitFor(() => expect(screen.queryByTestId('waiting-placeholder')).toBeNull())
 
     const error = 'Our servers are currently overloaded. Please try again later.'
-    for (const attempt of [1, 2]) {
-      act(() => { listener?.({ type: 'auto_retry', sessionId: 'layout', phase: 'start', attempt, maxAttempts: 2, error }) })
+    for (const attempt of [1, 2, 3, 4, 5]) {
+      act(() => { listener?.({ type: 'auto_retry', sessionId: 'layout', phase: 'start', attempt, maxAttempts: 5, error }) })
       const rows = screen.getAllByTestId('waiting-placeholder')
       expect(rows).toHaveLength(1)
       expect(rows[0].getAttribute('data-phase')).toBe('retrying')
-      expect(rows[0].textContent).toContain(`第 ${attempt}/2 次重试 · ${error}`)
+      expect(rows[0].textContent).toContain(`第 ${attempt}/5 次重试 · ${error}`)
     }
-    act(() => { listener?.({ type: 'auto_retry', sessionId: 'layout', phase: 'end', success, attempt: 2 }) })
+    act(() => { listener?.({ type: 'auto_retry', sessionId: 'layout', phase: 'end', success, attempt: 5 }) })
     expect(screen.queryByTestId('waiting-placeholder')).toBeNull()
 
     if (success) {
